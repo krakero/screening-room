@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind an HTTPS reverse proxy (e.g. Coolify's Traefik), list its IPs/CIDRs so
+        // X-Forwarded-Proto is honored and URLs are generated with https://.
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES', '127.0.0.1,::1'));
+
         $middleware->validateCsrfTokens(except: [
             'webhooks/*',
         ]);

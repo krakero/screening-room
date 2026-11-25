@@ -40,6 +40,7 @@ optional. Common overrides:
 | --- | --- | --- |
 | `APP_PORT` | `7331` | Host port the `app` service binds |
 | `APP_URL` | `http://localhost:7331` | Public URL (used for webhook URLs, links) |
+| `TRUSTED_PROXIES` | `127.0.0.1,::1` | IPs/CIDRs of the HTTPS reverse proxy in front of the app, so it generates `https://` URLs. On Coolify, `10.0.0.0/8` |
 | `APP_KEY` | *(auto-generated)* | Generated on first boot and saved to `/app/storage/app/app.key` if missing |
 | `DB_DATABASE` | `screening_room` | |
 | `DB_USERNAME` | `screening_room` | |
