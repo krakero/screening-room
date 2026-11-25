@@ -40,7 +40,7 @@ optional. Common overrides:
 | --- | --- | --- |
 | `APP_PORT` | `7331` | Host port the `app` service binds |
 | `APP_URL` | `http://localhost:7331` | Public URL (used for webhook URLs, links) |
-| `TRUSTED_PROXIES` | `127.0.0.1,::1` | IPs/CIDRs of the HTTPS reverse proxy in front of the app, so it generates `https://` URLs. On Coolify, `10.0.0.0/8` |
+| `TRUSTED_PROXIES` | `127.0.0.1,::1` | IPs/CIDRs of the HTTPS reverse proxy in front of the app, so it generates `https://` URLs. `docker-compose.coolify.yml` defaults it to `*` |
 | `APP_KEY` | *(auto-generated)* | Generated on first boot and saved to `/app/storage/app/app.key` if missing |
 | `DB_DATABASE` | `screening_room` | |
 | `DB_USERNAME` | `screening_room` | |
@@ -142,6 +142,14 @@ Same compose file either way — the difference is networking and TLS:
 
 Either way, set `APP_URL` to the externally-reachable HTTPS URL — it's used
 to build the Plex webhook URL below and any absolute links.
+
+### Coolify
+
+Point Coolify's **Docker Compose Location** at `/docker-compose.coolify.yml`.
+It publishes no host ports (Traefik routes to the app), trusts Traefik's
+forwarded headers, and drops the updater sidecar; redeploy from Coolify to
+update. Set `APP_URL` to your https domain and `APP_IMAGE_TAG` to the channel
+you want (`latest` or `develop`).
 
 ### Reaching a home network from a VPS (Tailscale)
 
