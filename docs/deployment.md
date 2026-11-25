@@ -142,6 +142,22 @@ Same compose file either way — the difference is networking and TLS:
 Either way, set `APP_URL` to the externally-reachable HTTPS URL — it's used
 to build the Plex webhook URL below and any absolute links.
 
+### Reaching a home network from a VPS (Tailscale)
+
+The image runs `tailscaled` in userspace networking mode, idle until you
+connect it under **Settings → Integrations → Tailscale** (sign in with a link
+or QR code, or paste an auth key). The container then joins your tailnet as
+its own device; it needs no `NET_ADMIN`, `/dev/net/tun`, or compose changes,
+and the host and its other containers stay off the tailnet. Node state lives
+in `storage/app/tailscale`, so it survives redeploys and updates.
+
+Only integrations with **Route through Tailscale** turned on (Seerr, Sonarr,
+Radarr, qBittorrent) send their requests through it. Set their server URL to
+the home machine's Tailscale IP or MagicDNS name, or to a LAN address behind a
+subnet router. Plex doesn't need it: Plex sign-in finds a remote connection
+through plex.tv. Use an auth key tagged e.g. `tag:screening-room` and a
+Tailscale ACL so this device can reach only the ports it needs.
+
 ## Plex webhook URL
 
 Plex Pass sends scrobble events to:

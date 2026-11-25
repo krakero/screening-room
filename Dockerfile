@@ -67,6 +67,12 @@ RUN DOCKER_VERSION=27.3.1 && \
     curl -fsSL "https://github.com/docker/compose/releases/download/${COMPOSE_VERSION}/docker-compose-linux-${ARCH_MAP}" -o /usr/local/lib/docker/cli-plugins/docker-compose && \
     chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 
+# Tailscale (userspace networking, started by supervisord) lets integrations reach a home
+# network through Settings → Integrations → Tailscale without giving the host tailnet access.
+RUN TAILSCALE_VERSION=1.104.7 && \
+    curl -fsSL "https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_${TARGETARCH}.tgz" \
+        | tar xz --strip-components=1 -C /usr/local/bin "tailscale_${TAILSCALE_VERSION}_${TARGETARCH}/tailscale" "tailscale_${TAILSCALE_VERSION}_${TARGETARCH}/tailscaled"
+
 WORKDIR /app
 
 COPY . .

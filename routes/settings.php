@@ -67,6 +67,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('settings/integrations/pushover', 'pages::settings.integrations.pushover')->name('settings.integrations.pushover');
     Route::livewire('settings/integrations/tmdb', 'pages::settings.integrations.tmdb')->name('settings.integrations.tmdb');
     Route::livewire('settings/integrations/mdblist', 'pages::settings.integrations.mdblist')->name('settings.integrations.mdblist');
+    Route::livewire('settings/integrations/tailscale', 'pages::settings.integrations.tailscale')->name('settings.integrations.tailscale');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

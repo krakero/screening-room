@@ -57,6 +57,10 @@
                         {{ __('MDBList') }}
                         <x-settings.status-dot :configured="$integrationSettings->configured('mdblist.api_key')" />
                     </flux:navlist.item>
+                    <flux:navlist.item :href="route('settings.integrations.tailscale')" icon="globe-alt" wire:navigate>
+                        {{ __('Tailscale') }}
+                        <x-settings.status-dot :configured="$integrationSettings->configured('tailscale.connected')" />
+                    </flux:navlist.item>
                 </flux:navlist.group>
             </flux:navlist>
         </nav>

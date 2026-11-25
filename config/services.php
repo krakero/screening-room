@@ -42,4 +42,9 @@ return [
         'region' => env('TMDB_REGION', 'US'),
     ],
 
+    'tailscale' => [
+        // tailscaled's outbound HTTP proxy, started by supervisord in the Docker image.
+        'proxy' => env('TAILSCALE_PROXY', 'http://127.0.0.1:1055'),
+    ],
+
 ];

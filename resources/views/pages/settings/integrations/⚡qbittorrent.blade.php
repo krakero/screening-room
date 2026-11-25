@@ -11,6 +11,8 @@ new #[Title('qBittorrent settings')] class extends Component
 {
     public string $qbittorrentUrl = '';
 
+    public bool $viaTailscale = false;
+
     public string $qbittorrentUsername = '';
 
     public string $qbittorrentPassword = '';
@@ -23,6 +25,7 @@ new #[Title('qBittorrent settings')] class extends Component
     public function mount(IntegrationSettings $settings): void
     {
         $this->qbittorrentUrl = (string) $settings->get('qbittorrent.url', '');
+        $this->viaTailscale = (bool) $settings->get('qbittorrent.via_tailscale', false);
         $this->qbittorrentUsername = (string) $settings->get('qbittorrent.username', '');
         $this->qbittorrentPasswordConfigured = $settings->configured('qbittorrent.password');
         $this->features = $this->buildFeatures($settings);
@@ -65,6 +68,7 @@ new #[Title('qBittorrent settings')] class extends Component
         ]);
 
         $settings->set('qbittorrent.url', rtrim($validated['qbittorrentUrl'], '/'));
+        $settings->set('qbittorrent.via_tailscale', $this->viaTailscale);
         $settings->set('qbittorrent.username', $validated['qbittorrentUsername'] ?: null);
 
         if (filled($validated['qbittorrentPassword'])) {
@@ -111,6 +115,7 @@ new #[Title('qBittorrent settings')] class extends Component
 
         <form wire:submit="saveQbittorrent" class="space-y-6">
             <flux:input wire:model="qbittorrentUrl" :label="__('Server URL')" placeholder="http://qbittorrent.local:8080" :description="__('Your qBittorrent Web UI address, e.g. http://192.168.1.10:8080.')" />
+            <x-settings.tailscale-switch wire:model="viaTailscale" />
             <flux:input wire:model="qbittorrentUsername" :label="__('Username')" :description="__('Leave blank if qBittorrent bypasses authentication for this server.')" />
             <x-settings.masked-input wire:model="qbittorrentPassword" :label="__('Password')" :configured="$qbittorrentPasswordConfigured" />
 

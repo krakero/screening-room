@@ -14,6 +14,8 @@ new #[Title('Seerr settings')] class extends Component
 
     public string $seerrUrl = '';
 
+    public bool $viaTailscale = false;
+
     public string $seerrApiKey = '';
 
     public bool $seerrApiKeyConfigured = false;
@@ -26,6 +28,7 @@ new #[Title('Seerr settings')] class extends Component
     public function mount(IntegrationSettings $settings): void
     {
         $this->seerrUrl = (string) $settings->get('seerr.url', '');
+        $this->viaTailscale = (bool) $settings->get('seerr.via_tailscale', false);
         $this->seerrApiKeyConfigured = $settings->configured('seerr.api_key');
         $this->arrWebhookUrl = $this->ensureWebhookUrl($settings, 'webhooks.arr_secret', 'arr');
         $this->features = $this->buildFeatures($settings);
@@ -70,6 +73,7 @@ new #[Title('Seerr settings')] class extends Component
         ]);
 
         $settings->set('seerr.url', $validated['seerrUrl'] ?: null);
+        $settings->set('seerr.via_tailscale', $this->viaTailscale);
 
         if (filled($validated['seerrApiKey'])) {
             $settings->set('seerr.api_key', $validated['seerrApiKey']);
@@ -109,6 +113,7 @@ new #[Title('Seerr settings')] class extends Component
 
         <form wire:submit="saveSeerr" class="space-y-6">
             <flux:input wire:model="seerrUrl" :label="__('Server URL')" placeholder="http://seerr.local:5055" :description="__('Your Seerr address, e.g. http://192.168.1.10:5055.')" />
+            <x-settings.tailscale-switch wire:model="viaTailscale" />
             <x-settings.masked-input wire:model="seerrApiKey" :label="__('API key')" :configured="$seerrApiKeyConfigured" :description="__('Seerr → Settings → General → API Key.')" />
 
             <div class="flex items-center gap-3">

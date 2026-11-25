@@ -14,6 +14,8 @@ new #[Title('Sonarr settings')] class extends Component
 
     public string $sonarrUrl = '';
 
+    public bool $viaTailscale = false;
+
     public string $sonarrApiKey = '';
 
     public bool $sonarrApiKeyConfigured = false;
@@ -26,6 +28,7 @@ new #[Title('Sonarr settings')] class extends Component
     public function mount(IntegrationSettings $settings): void
     {
         $this->sonarrUrl = (string) $settings->get('sonarr.url', '');
+        $this->viaTailscale = (bool) $settings->get('sonarr.via_tailscale', false);
         $this->sonarrApiKeyConfigured = $settings->configured('sonarr.api_key');
         $this->arrWebhookUrl = $this->ensureWebhookUrl($settings, 'webhooks.arr_secret', 'arr');
         $this->features = $this->buildFeatures($settings);
@@ -70,6 +73,7 @@ new #[Title('Sonarr settings')] class extends Component
         ]);
 
         $settings->set('sonarr.url', $validated['sonarrUrl'] ?: null);
+        $settings->set('sonarr.via_tailscale', $this->viaTailscale);
 
         if (filled($validated['sonarrApiKey'])) {
             $settings->set('sonarr.api_key', $validated['sonarrApiKey']);
@@ -109,6 +113,7 @@ new #[Title('Sonarr settings')] class extends Component
 
         <form wire:submit="saveSonarr" class="space-y-6">
             <flux:input wire:model="sonarrUrl" :label="__('Server URL')" placeholder="http://sonarr.local:8989" :description="__('Your Sonarr address, e.g. http://192.168.1.10:8989.')" />
+            <x-settings.tailscale-switch wire:model="viaTailscale" />
             <x-settings.masked-input wire:model="sonarrApiKey" :label="__('API key')" :configured="$sonarrApiKeyConfigured" :description="__('Sonarr → Settings → General → Security → API Key.')" />
 
             <div class="flex items-center gap-3">

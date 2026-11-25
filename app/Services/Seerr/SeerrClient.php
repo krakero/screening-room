@@ -6,6 +6,7 @@ use App\Enums\SeerrRequestStatus;
 use App\Models\Title;
 use App\Services\MediaRequests\MediaRequestService;
 use App\Support\IntegrationSettings;
+use App\Support\Tailscale;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -181,6 +182,7 @@ class SeerrClient implements MediaRequestService
     protected function client(): PendingRequest
     {
         return Http::baseUrl(rtrim((string) $this->settings->get('seerr.url'), '/'))
+            ->when($this->settings->get('seerr.via_tailscale'), fn (PendingRequest $request) => $request->withOptions(Tailscale::proxyOptions()))
             ->withHeader('X-Api-Key', (string) $this->settings->get('seerr.api_key'))
             ->acceptJson()
             ->timeout(10)

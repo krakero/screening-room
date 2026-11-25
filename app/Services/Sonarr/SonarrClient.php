@@ -3,6 +3,7 @@
 namespace App\Services\Sonarr;
 
 use App\Support\IntegrationSettings;
+use App\Support\Tailscale;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -67,6 +68,7 @@ class SonarrClient
     protected function client(): PendingRequest
     {
         return Http::baseUrl(rtrim((string) $this->settings->get('sonarr.url'), '/'))
+            ->when($this->settings->get('sonarr.via_tailscale'), fn (PendingRequest $request) => $request->withOptions(Tailscale::proxyOptions()))
             ->withHeader('X-Api-Key', (string) $this->settings->get('sonarr.api_key'))
             ->acceptJson()
             ->timeout(10)

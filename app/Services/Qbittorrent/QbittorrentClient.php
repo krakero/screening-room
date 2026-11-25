@@ -4,6 +4,7 @@ namespace App\Services\Qbittorrent;
 
 use App\Enums\TorrentState;
 use App\Support\IntegrationSettings;
+use App\Support\Tailscale;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -154,6 +155,7 @@ class QbittorrentClient
     protected function client(): PendingRequest
     {
         return Http::baseUrl($this->baseUrl())
+            ->when($this->settings->get('qbittorrent.via_tailscale'), fn (PendingRequest $request) => $request->withOptions(Tailscale::proxyOptions()))
             ->withHeader('Referer', $this->baseUrl())
             ->timeout(10)
             ->connectTimeout(5);

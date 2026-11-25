@@ -14,6 +14,8 @@ new #[Title('Radarr settings')] class extends Component
 
     public string $radarrUrl = '';
 
+    public bool $viaTailscale = false;
+
     public string $radarrApiKey = '';
 
     public bool $radarrApiKeyConfigured = false;
@@ -26,6 +28,7 @@ new #[Title('Radarr settings')] class extends Component
     public function mount(IntegrationSettings $settings): void
     {
         $this->radarrUrl = (string) $settings->get('radarr.url', '');
+        $this->viaTailscale = (bool) $settings->get('radarr.via_tailscale', false);
         $this->radarrApiKeyConfigured = $settings->configured('radarr.api_key');
         $this->arrWebhookUrl = $this->ensureWebhookUrl($settings, 'webhooks.arr_secret', 'arr');
         $this->features = $this->buildFeatures($settings);
@@ -70,6 +73,7 @@ new #[Title('Radarr settings')] class extends Component
         ]);
 
         $settings->set('radarr.url', $validated['radarrUrl'] ?: null);
+        $settings->set('radarr.via_tailscale', $this->viaTailscale);
 
         if (filled($validated['radarrApiKey'])) {
             $settings->set('radarr.api_key', $validated['radarrApiKey']);
@@ -109,6 +113,7 @@ new #[Title('Radarr settings')] class extends Component
 
         <form wire:submit="saveRadarr" class="space-y-6">
             <flux:input wire:model="radarrUrl" :label="__('Server URL')" placeholder="http://radarr.local:7878" :description="__('Your Radarr address, e.g. http://192.168.1.10:7878.')" />
+            <x-settings.tailscale-switch wire:model="viaTailscale" />
             <x-settings.masked-input wire:model="radarrApiKey" :label="__('API key')" :configured="$radarrApiKeyConfigured" :description="__('Radarr → Settings → General → Security → API Key.')" />
 
             <div class="flex items-center gap-3">

@@ -3,6 +3,7 @@
 namespace App\Services\Radarr;
 
 use App\Support\IntegrationSettings;
+use App\Support\Tailscale;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -67,6 +68,7 @@ class RadarrClient
     protected function client(): PendingRequest
     {
         return Http::baseUrl(rtrim((string) $this->settings->get('radarr.url'), '/'))
+            ->when($this->settings->get('radarr.via_tailscale'), fn (PendingRequest $request) => $request->withOptions(Tailscale::proxyOptions()))
             ->withHeader('X-Api-Key', (string) $this->settings->get('radarr.api_key'))
             ->acceptJson()
             ->timeout(10)
