@@ -55,7 +55,8 @@
       (Mark/unmark watched, "Watched on…") — Plex, Open episode, Go to season/show, and Remove stay
       available.
     - size: null (default) fills its container, for use in a grid; "sm" adds a fixed shelf width
-      (shrink-0 snap-start) for use inside a horizontally scrolling row.
+      (shrink-0 snap-start) for use inside a horizontally scrolling row, and truncates the episode
+      subtitle to one line (grid cards allow two) so shelf cards stay a uniform height.
     - optimisticWatched: opt-in for the "Mark watched" item — flips the watched badge and hides
       the item instantly (via resources/js/optimistic.js), reverting + toasting if the
       `onMarkWatched` call fails. Only wires up the plain "Mark watched" item; leave off for cards
@@ -211,7 +212,8 @@
             <span class="truncate text-sm font-medium text-ink" title="{{ $name }}">{{ $name }}</span>
 
             @if ($subtitle !== '')
-                <span class="line-clamp-2 text-xs text-ink-muted" title="{{ $subtitle }}">{{ $subtitle }}</span>
+                {{-- Shelf cards (size="sm") keep the subtitle to one line so every card in a row is the same height. --}}
+                <span class="{{ $size === 'sm' ? 'truncate' : 'line-clamp-2' }} text-xs text-ink-muted" title="{{ $subtitle }}">{{ $subtitle }}</span>
             @elseif ($meta)
                 <span class="truncate text-xs text-ink-muted" title="{{ $meta }}">{{ $meta }}</span>
             @endif
