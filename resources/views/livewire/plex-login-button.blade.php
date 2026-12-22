@@ -1,7 +1,9 @@
 <div>
     @if ($available)
         <div x-data x-on:plex-auth-opened.window="window.open($event.detail.url, '_blank')" wire:poll.2s="poll">
-            <flux:checkbox wire:model="remember" :label="__('Remember me')" class="mb-4" />
+            @unless ($confirm)
+                <flux:checkbox wire:model="remember" :label="__('Remember me')" class="mb-4" />
+            @endunless
 
             <button
                 type="button"
@@ -19,7 +21,7 @@
                     <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" aria-hidden="true">
                         <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-1.5 5 5 4-5 4V8Z" fill="currentColor" />
                     </svg>
-                    {{ __('Sign in with Plex') }}
+                    {{ $confirm ? __('Confirm with Plex') : __('Sign in with Plex') }}
                 @endif
             </button>
 

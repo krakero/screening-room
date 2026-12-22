@@ -122,6 +122,61 @@ test('plex login resolution is throttled after five unlinked attempts', function
         ->assertSee('Too many attempts. Please try again later.');
 });
 
+test('the confirm password screen offers plex only to users with a linked plex account', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('password.confirm'))
+        ->assertOk()
+        ->assertDontSee('Confirm with Plex');
+
+    $this->actingAs(User::factory()->withLinkedPlex()->create())
+        ->get(route('password.confirm'))
+        ->assertOk()
+        ->assertSee('Confirm with Plex');
+});
+
+test('re-authenticating with the linked plex account confirms the password and unlocks security settings', function () {
+    $user = User::factory()->withLinkedPlex('account-uuid')->create(['password_set' => false]);
+
+    Http::fake([
+        'plex.tv/api/v2/pins/99' => Http::response(['id' => 99, 'authToken' => 'user-token']),
+        'plex.tv/api/v2/user' => Http::response(['id' => 1, 'uuid' => 'account-uuid', 'username' => 'vmitchell85', 'email' => 'v@example.com']),
+    ]);
+
+    $this->actingAs($user)->get(route('security.edit'))->assertRedirect(route('password.confirm'));
+
+    Livewire::test('plex-login-button', ['confirm' => true])
+        ->set('pinId', 99)
+        ->set('polling', true)
+        ->call('poll')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('security.edit'));
+
+    $this->get(route('security.edit'))->assertOk();
+});
+
+test('a different plex account does not confirm the password', function () {
+    $user = User::factory()->withLinkedPlex('account-uuid')->create();
+    // Another Screening Room user's Plex account must not confirm for this user either.
+    User::factory()->withLinkedPlex('someone-elses-uuid')->create();
+
+    Http::fake([
+        'plex.tv/api/v2/pins/99' => Http::response(['id' => 99, 'authToken' => 'user-token']),
+        'plex.tv/api/v2/user' => Http::response(['id' => 2, 'uuid' => 'someone-elses-uuid', 'username' => 'other', 'email' => 'o@example.com']),
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test('plex-login-button', ['confirm' => true])
+        ->set('pinId', 99)
+        ->set('polling', true)
+        ->call('poll')
+        ->assertHasErrors('plex')
+        ->assertNoRedirect();
+
+    expect(session()->has('auth.password_confirmed_at'))->toBeFalse();
+    $this->assertAuthenticatedAs($user);
+});
+
 afterEach(function () {
     RateLimiter::clear('plex-login|127.0.0.1');
 });

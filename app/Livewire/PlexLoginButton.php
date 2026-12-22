@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Throwable;
 
@@ -17,6 +18,10 @@ use Throwable;
  * view. Only ever logs in an EXISTING user whose `plex_account_id` matches the signed-in Plex
  * account's stable uuid; never creates or links an account (that only happens in setup or
  * Settings > Security). Respects the app's own 2FA and mirrors Fortify's login throttling.
+ *
+ * With `confirm`, it sits on the password-confirmation screen instead: re-signing in to the Plex
+ * account linked to the CURRENT user counts as confirming their password, so accounts created via
+ * Plex (with a random, unknown password) can still reach Settings > Security.
  */
 class PlexLoginButton extends Component
 {
@@ -25,6 +30,9 @@ class PlexLoginButton extends Component
     private const THROTTLE_MAX_ATTEMPTS = 5;
 
     private const THROTTLE_DECAY_SECONDS = 60;
+
+    #[Locked]
+    public bool $confirm = false;
 
     public bool $available = false;
 
@@ -38,9 +46,12 @@ class PlexLoginButton extends Component
 
     public int $attempts = 0;
 
-    public function mount(): void
+    public function mount(bool $confirm = false): void
     {
-        $this->available = User::query()->whereNotNull('plex_account_id')->exists();
+        $this->confirm = $confirm;
+        $this->available = $confirm
+            ? (bool) Auth::user()?->hasLinkedPlexAccount()
+            : User::query()->whereNotNull('plex_account_id')->exists();
     }
 
     public function startSignIn(PlexDiscovery $discovery): void
@@ -103,6 +114,12 @@ class PlexLoginButton extends Component
         $account = $discovery->account($token);
         $uuid = $account['uuid'] ?? null;
 
+        if ($this->confirm) {
+            $this->confirmPassword($uuid);
+
+            return;
+        }
+
         $user = filled($uuid) ? User::query()->where('plex_account_id', $uuid)->first() : null;
 
         if ($user === null) {
@@ -133,6 +150,24 @@ class PlexLoginButton extends Component
         $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
     }
 
+    private function confirmPassword(?string $uuid): void
+    {
+        $linkedUuid = (string) Auth::user()?->plex_account_id;
+
+        if (! filled($uuid) || $linkedUuid === '' || ! hash_equals($linkedUuid, $uuid)) {
+            RateLimiter::hit($this->throttleKey(), self::THROTTLE_DECAY_SECONDS);
+            $this->addError('plex', __('That isn\'t the Plex account linked to your Screening Room account.'));
+
+            return;
+        }
+
+        RateLimiter::clear($this->throttleKey());
+
+        session()->passwordConfirmed();
+
+        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+    }
+
     private function tooManyAttempts(): bool
     {
         return RateLimiter::tooManyAttempts($this->throttleKey(), self::THROTTLE_MAX_ATTEMPTS);
@@ -140,7 +175,9 @@ class PlexLoginButton extends Component
 
     private function throttleKey(): string
     {
-        return Str::transliterate('plex-login|'.request()->ip());
+        return $this->confirm
+            ? 'plex-confirm|'.Auth::id()
+            : Str::transliterate('plex-login|'.request()->ip());
     }
 
     public function render(): View

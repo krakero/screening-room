@@ -7,6 +7,8 @@
 
         <x-auth-session-status class="text-center" :status="session('status')" />
 
+        <livewire:plex-login-button :confirm="true" />
+
         <x-passkey-verify
             options-route="passkey.confirm-options"
             submit-route="passkey.confirm"
