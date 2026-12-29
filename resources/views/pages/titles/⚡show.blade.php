@@ -638,13 +638,13 @@ new #[Layout('layouts::app', ['fullBleed' => true])] class extends Component
             <div class="flex flex-1 flex-col gap-3">
                 {{-- Title row: Watch on Plex · Trailer · … right-aligned (drops under the title on mobile). --}}
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div class="flex flex-col gap-3">
+                    <div class="flex min-w-0 flex-col gap-3">
                         <x-titles.network :title="$title" />
 
                         <div class="text-3xl font-bold text-ink sm:text-4xl">{{ $title->name }}</div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2 md:shrink-0 md:flex-nowrap">
                         @if ($this->deferredPending('plex'))
                             <flux:button size="sm" variant="ghost" icon="arrow-path" icon:class="animate-spin" disabled wire:poll.3s="pollDeferred('plex')">
                                 {{ __('Checking Plex…') }}
@@ -1054,11 +1054,21 @@ new #[Layout('layouts::app', ['fullBleed' => true])] class extends Component
                     >
                         @foreach ($this->cast as $credit)
                             <div class="flex w-24 shrink-0 flex-col items-center gap-2 text-center" wire:key="credit-{{ $credit->id }}">
-                                <flux:avatar :src="$credit->person?->profileUrl('w185')" :name="$credit->person?->name" size="lg" circle />
-                                <div class="flex flex-col">
-                                    <span class="truncate text-xs font-medium text-ink">{{ $credit->person?->name }}</span>
+                                @if ($credit->person)
+                                    <a href="{{ route('people.show', $credit->person) }}" wire:navigate class="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                                        <flux:avatar :src="$credit->person->profileUrl('w185')" :name="$credit->person->name" size="lg" circle />
+                                    </a>
+                                @else
+                                    <flux:avatar size="lg" circle />
+                                @endif
+                                <div class="flex w-full flex-col">
+                                    @if ($credit->person)
+                                        <a href="{{ route('people.show', $credit->person) }}" wire:navigate class="w-fit self-center text-xs font-medium text-ink hover:underline" title="{{ $credit->person->name }}">
+                                            <span class="line-clamp-2 break-words">{{ $credit->person->name }}</span>
+                                        </a>
+                                    @endif
                                     @if ($credit->character)
-                                        <span class="truncate text-xs text-ink-subtle">{{ $credit->character }}</span>
+                                        <span class="line-clamp-2 break-words text-xs text-ink-subtle" title="{{ $credit->character }}">{{ $credit->character }}</span>
                                     @endif
                                 </div>
                             </div>

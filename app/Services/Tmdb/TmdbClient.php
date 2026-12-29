@@ -73,6 +73,16 @@ class TmdbClient
     /**
      * @return array<string, mixed>
      */
+    public function person(int $tmdbId): array
+    {
+        return $this->get("/person/{$tmdbId}", [
+            'append_to_response' => 'combined_credits',
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public function movie(int $tmdbId): array
     {
         return $this->get("/movie/{$tmdbId}", [

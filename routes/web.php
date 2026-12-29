@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->where('seasonNumber', '[0-9]+')
         ->name('titles.seasons.show');
     Route::livewire('titles/{title}', 'pages::titles.show')->name('titles.show');
+    Route::livewire('people/{person}', 'pages::people.show')->name('people.show');
 
     if (! app()->isProduction()) {
         Route::livewire('styleguide', 'pages::styleguide')->name('styleguide');

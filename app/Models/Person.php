@@ -15,10 +15,16 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string|null $known_for_department
  * @property string|null $profile_path
+ * @property string|null $biography
+ * @property Carbon|null $birthday
+ * @property Carbon|null $deathday
+ * @property string|null $place_of_birth
+ * @property array<int, array<string, mixed>>|null $filmography
+ * @property Carbon|null $details_synced_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['tmdb_id', 'name', 'known_for_department', 'profile_path'])]
+#[Fillable(['tmdb_id', 'name', 'known_for_department', 'profile_path', 'biography', 'birthday', 'deathday', 'place_of_birth', 'filmography', 'details_synced_at'])]
 class Person extends Model
 {
     /** @use HasFactory<PersonFactory> */
@@ -39,5 +45,18 @@ class Person extends Model
         }
 
         return config('services.tmdb.image_base_url')."/{$size}{$this->profile_path}";
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'birthday' => 'date',
+            'deathday' => 'date',
+            'filmography' => 'array',
+            'details_synced_at' => 'datetime',
+        ];
     }
 }
