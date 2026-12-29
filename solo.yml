@@ -1,0 +1,7 @@
+name: Screening Room
+
+processes:
+  Vite:
+    command: npm run dev
+    auto_start: true
+    auto_restart: true

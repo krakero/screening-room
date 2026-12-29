@@ -10,7 +10,7 @@
                 wire:click="startSignIn"
                 wire:loading.attr="disabled"
                 wire:target="startSignIn"
-                :disabled="$polling"
+                @disabled($polling)
                 data-test="plex-login-button"
                 class="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-plex px-4 text-base font-semibold text-plex-foreground shadow-xs transition hover:bg-[color-mix(in_oklab,var(--color-plex),black_10%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plex focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-60"
             >
