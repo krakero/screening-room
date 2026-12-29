@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Follows\AbandonShow;
 use App\Actions\Follows\FollowShow;
 use App\Actions\Follows\PauseShow;
 use App\Actions\Follows\ResumeShow;
@@ -45,6 +46,15 @@ new class extends Component
         $this->syncFromFollow(app(ResumeShow::class)->handle(Follow::findOrFail($this->followId)));
     }
 
+    public function abandon(): void
+    {
+        if ($this->followId === null) {
+            return;
+        }
+
+        $this->syncFromFollow(app(AbandonShow::class)->handle(Follow::findOrFail($this->followId)));
+    }
+
     private function syncFromFollow(?Follow $follow): void
     {
         $this->followId = $follow?->id;
@@ -73,7 +83,11 @@ new class extends Component
         <flux:button wire:click="follow" icon="plus" variant="primary" size="sm">{{ __('Follow') }}</flux:button>
     @elseif ($state === FollowState::Watching)
         <flux:button wire:click="pause" icon="pause" variant="ghost" size="sm">{{ __('Pause') }}</flux:button>
-    @elseif ($state === FollowState::Paused || $state === FollowState::Abandoned)
+        <flux:button wire:click="abandon" icon="eye-slash" variant="ghost" size="sm">{{ __('Abandon') }}</flux:button>
+    @elseif ($state === FollowState::Paused)
+        <flux:button wire:click="resume" icon="play" variant="ghost" size="sm">{{ __('Resume') }}</flux:button>
+        <flux:button wire:click="abandon" icon="eye-slash" variant="ghost" size="sm">{{ __('Abandon') }}</flux:button>
+    @elseif ($state === FollowState::Abandoned)
         <flux:button wire:click="resume" icon="play" variant="ghost" size="sm">{{ __('Resume') }}</flux:button>
     @endif
 </div>

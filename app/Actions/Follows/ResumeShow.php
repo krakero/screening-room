@@ -8,6 +8,8 @@ use Illuminate\Support\Carbon;
 
 class ResumeShow
 {
+    public function __construct(private SyncFollowState $syncFollowState) {}
+
     public function handle(Follow $follow): Follow
     {
         $follow->update([
@@ -15,6 +17,6 @@ class ResumeShow
             'state_changed_at' => Carbon::now(),
         ]);
 
-        return $follow;
+        return $this->syncFollowState->handle($follow);
     }
 }

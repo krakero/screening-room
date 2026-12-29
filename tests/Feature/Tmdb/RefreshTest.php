@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\FollowState;
 use App\Enums\TitleType;
 use App\Jobs\ImportTitle;
 use App\Jobs\RefreshTitleFromTmdb;
+use App\Models\Follow;
 use App\Models\Title;
 use Illuminate\Support\Facades\Bus;
 
@@ -168,4 +170,110 @@ test('--title fails when no title matches the given id or tmdb_id', function () 
     $this->artisan('tmdb:refresh', ['--title' => '999999'])->assertFailed();
 
     Bus::assertNotDispatched(RefreshTitleFromTmdb::class);
+});
+
+test('an ended show with a non-abandoned follow is refreshed daily', function () {
+    $endedWithFollow = Title::factory()->create([
+        'type' => TitleType::Show,
+        'in_production' => false,
+        'status' => 'Ended',
+        'tmdb_synced_at' => now()->subDays(2),
+    ]);
+    Follow::factory()->create(['title_id' => $endedWithFollow->id, 'state' => FollowState::Watching]);
+
+    $this->artisan('tmdb:refresh')->assertSuccessful();
+
+    Bus::assertDispatched(ImportTitle::class, fn (ImportTitle $job): bool => $job->tmdbId === $endedWithFollow->tmdb_id);
+});
+
+test('an ended show with a paused follow is refreshed daily', function () {
+    $endedWithPausedFollow = Title::factory()->create([
+        'type' => TitleType::Show,
+        'in_production' => false,
+        'status' => 'Ended',
+        'tmdb_synced_at' => now()->subDays(2),
+    ]);
+    Follow::factory()->paused()->create(['title_id' => $endedWithPausedFollow->id]);
+
+    $this->artisan('tmdb:refresh')->assertSuccessful();
+
+    Bus::assertDispatched(ImportTitle::class, fn (ImportTitle $job): bool => $job->tmdbId === $endedWithPausedFollow->tmdb_id);
+});
+
+test('an ended show with a completed follow is refreshed daily', function () {
+    $endedWithCompletedFollow = Title::factory()->create([
+        'type' => TitleType::Show,
+        'in_production' => false,
+        'status' => 'Ended',
+        'tmdb_synced_at' => now()->subDays(2),
+    ]);
+    Follow::factory()->completed()->create(['title_id' => $endedWithCompletedFollow->id]);
+
+    $this->artisan('tmdb:refresh')->assertSuccessful();
+
+    Bus::assertDispatched(ImportTitle::class, fn (ImportTitle $job): bool => $job->tmdbId === $endedWithCompletedFollow->tmdb_id);
+});
+
+test('an ended show with an abandoned follow is not refreshed daily but is refreshed weekly', function () {
+    $endedAbandoned = Title::factory()->create([
+        'type' => TitleType::Show,
+        'in_production' => false,
+        'status' => 'Ended',
+        'tmdb_synced_at' => now()->subDays(2),
+    ]);
+    Follow::factory()->abandoned()->create(['title_id' => $endedAbandoned->id]);
+
+    $this->artisan('tmdb:refresh')->assertSuccessful();
+
+    Bus::assertNotDispatched(ImportTitle::class, fn (ImportTitle $job): bool => $job->tmdbId === $endedAbandoned->tmdb_id);
+});
+
+test('an ended show with an abandoned follow is dispatched when weekly stale', function () {
+    $endedAbandoned = Title::factory()->create([
+        'type' => TitleType::Show,
+        'in_production' => false,
+        'status' => 'Ended',
+        'tmdb_synced_at' => now()->subDays(8),
+    ]);
+    Follow::factory()->abandoned()->create(['title_id' => $endedAbandoned->id]);
+
+    $this->artisan('tmdb:refresh')->assertSuccessful();
+
+    Bus::assertDispatched(ImportTitle::class, fn (ImportTitle $job): bool => $job->tmdbId === $endedAbandoned->tmdb_id);
+});
+
+test('a show with a non-abandoned follow is not dispatched twice when it also qualifies for weekly', function () {
+    $endedWithFollow = Title::factory()->create([
+        'type' => TitleType::Show,
+        'in_production' => false,
+        'status' => 'Ended',
+        'tmdb_synced_at' => now()->subDays(10),
+    ]);
+    Follow::factory()->create(['title_id' => $endedWithFollow->id, 'state' => FollowState::Watching]);
+
+    $this->artisan('tmdb:refresh')->assertSuccessful();
+
+    Bus::assertDispatchedTimes(ImportTitle::class, 1);
+});
+
+test('limit still applies when non-abandoned-follow shows fill the daily bucket', function () {
+    $endedWithFollow = Title::factory()->count(3)->create([
+        'type' => TitleType::Show,
+        'in_production' => false,
+        'status' => 'Ended',
+        'tmdb_synced_at' => now()->subDays(2),
+    ]);
+    foreach ($endedWithFollow as $title) {
+        Follow::factory()->create(['title_id' => $title->id, 'state' => FollowState::Watching]);
+    }
+
+    $movie = Title::factory()->create([
+        'type' => TitleType::Movie,
+        'tmdb_synced_at' => now()->subDays(8),
+    ]);
+
+    $this->artisan('tmdb:refresh', ['--limit' => 2])->assertSuccessful();
+
+    Bus::assertDispatchedTimes(ImportTitle::class, 2);
+    Bus::assertNotDispatched(ImportTitle::class, fn (ImportTitle $job): bool => $job->tmdbId === $movie->tmdb_id);
 });

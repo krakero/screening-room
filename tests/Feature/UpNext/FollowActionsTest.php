@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Follows\AbandonShow;
 use App\Actions\Follows\FollowShow;
 use App\Actions\Follows\PauseShow;
 use App\Actions\Follows\ResumeShow;
@@ -55,6 +56,46 @@ test('resuming a show sets it back to watching', function () {
     app(ResumeShow::class)->handle($follow);
 
     expect($follow->fresh()->state)->toBe(FollowState::Watching);
+});
+
+test('resuming a fully-watched show results in completed', function () {
+    $title = Title::factory()->show()->create(['in_production' => false]);
+    $season = Season::factory()->for($title)->create(['season_number' => 1]);
+    $episode = Episode::factory()->for($season)->aired()->create(['title_id' => $title->id]);
+    Play::withoutEvents(fn () => $episode->plays()->create(['watched_at' => now(), 'source' => PlaySource::Manual]));
+    $follow = Follow::factory()->for($title)->abandoned()->create();
+
+    app(ResumeShow::class)->handle($follow);
+
+    expect($follow->fresh()->state)->toBe(FollowState::Completed);
+});
+
+test('abandoning a show sets the abandoned state', function () {
+    $follow = Follow::factory()->create();
+
+    app(AbandonShow::class)->handle($follow);
+
+    expect($follow->fresh()->state)->toBe(FollowState::Abandoned);
+});
+
+test('abandoning a paused show also sets the abandoned state', function () {
+    $follow = Follow::factory()->paused()->create();
+
+    app(AbandonShow::class)->handle($follow);
+
+    expect($follow->fresh()->state)->toBe(FollowState::Abandoned);
+});
+
+test('sync leaves an abandoned follow untouched even if the show is complete', function () {
+    $title = Title::factory()->show()->create(['in_production' => false]);
+    $season = Season::factory()->for($title)->create(['season_number' => 1]);
+    $episode = Episode::factory()->for($season)->aired()->create(['title_id' => $title->id]);
+    Play::withoutEvents(fn () => $episode->plays()->create(['watched_at' => now(), 'source' => PlaySource::Manual]));
+    $follow = Follow::factory()->for($title)->abandoned()->create();
+
+    app(SyncFollowState::class)->handle($follow);
+
+    expect($follow->fresh()->state)->toBe(FollowState::Abandoned);
 });
 
 test('sync marks a follow completed once the show has ended and everything is watched', function () {

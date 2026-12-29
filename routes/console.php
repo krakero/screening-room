@@ -14,7 +14,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('tmdb:refresh')->hourly()->withoutOverlapping();
-Schedule::command('follows:abandon-stale')->daily()->withoutOverlapping();
 Schedule::command('library:reconcile')->everySixHours()->withoutOverlapping();
 
 Schedule::job(new PollPlexHistory)

@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Follows\AbandonShow;
 use App\Actions\Follows\FollowShow;
 use App\Actions\Follows\PauseShow;
 use App\Actions\Follows\RestartShow;
@@ -403,6 +404,15 @@ new #[Layout('layouts::app', ['fullBleed' => true])] class extends Component
         $this->title->setRelation('follow', app(ResumeShow::class)->handle($this->title->follow));
     }
 
+    public function abandon(): void
+    {
+        if ($this->title->follow === null) {
+            return;
+        }
+
+        $this->title->setRelation('follow', app(AbandonShow::class)->handle($this->title->follow));
+    }
+
     public function confirmRestartShow(): void
     {
         Flux::modal('confirm-restart-show')->show();
@@ -713,6 +723,10 @@ new #[Layout('layouts::app', ['fullBleed' => true])] class extends Component
                                             <flux:menu.item icon="pause" wire:click="pause">{{ __('Pause') }}</flux:menu.item>
                                         @elseif ($this->followState === FollowState::Paused || $this->followState === FollowState::Abandoned)
                                             <flux:menu.item icon="play" wire:click="resume">{{ __('Resume') }}</flux:menu.item>
+                                        @endif
+
+                                        @if ($this->followState === FollowState::Watching || $this->followState === FollowState::Paused)
+                                            <flux:menu.item icon="eye-slash" wire:click="abandon">{{ __('Abandon') }}</flux:menu.item>
                                         @endif
 
                                         @if ($this->isRewatching)

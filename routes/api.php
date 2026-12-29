@@ -92,6 +92,7 @@ Route::prefix('v1')->middleware(EnsureApiIsSetUp::class)->group(function () {
         Route::post('titles/{title}/follow', [FollowController::class, 'store']);
         Route::post('follows/{follow}/pause', [FollowController::class, 'pause']);
         Route::post('follows/{follow}/resume', [FollowController::class, 'resume']);
+        Route::post('follows/{follow}/abandon', [FollowController::class, 'abandon']);
         Route::post('titles/{title}/restart', [FollowController::class, 'restart']);
         Route::post('titles/{title}/stop-rewatch', [FollowController::class, 'stopRewatch']);
 

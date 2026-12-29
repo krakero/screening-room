@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\FollowState;
 use App\Enums\TitleType;
 use App\Jobs\ImportTitle;
 use App\Jobs\RefreshTitleFromTmdb;
@@ -47,7 +48,9 @@ class RefreshTmdbTitles extends Command
         $airing = Title::query()
             ->where('type', TitleType::Show)
             ->where(function (Builder $query): void {
-                $query->where('in_production', true)->orWhere('status', 'Returning Series');
+                $query->where('in_production', true)
+                    ->orWhere('status', 'Returning Series')
+                    ->orWhereHas('follow', fn (Builder $q) => $q->where('state', '!=', FollowState::Abandoned->value));
             })
             ->where(function (Builder $query) use ($dailyCutoff): void {
                 $query->whereNull('tmdb_synced_at')->orWhere('tmdb_synced_at', '<', $dailyCutoff);
@@ -67,7 +70,8 @@ class RefreshTmdbTitles extends Command
                                 ->where('in_production', false)
                                 ->where(function (Builder $query): void {
                                     $query->whereNull('status')->orWhere('status', '!=', 'Returning Series');
-                                });
+                                })
+                                ->whereDoesntHave('follow', fn (Builder $q) => $q->where('state', '!=', FollowState::Abandoned->value));
                         });
                 })
                 ->where(function (Builder $query) use ($weeklyCutoff): void {

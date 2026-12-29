@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Follows;
 
+use App\Actions\Follows\AbandonShow;
 use App\Actions\Follows\FollowShow;
 use App\Actions\Follows\PauseShow;
 use App\Actions\Follows\RestartShow;
@@ -30,6 +31,11 @@ class FollowController extends Controller
     public function resume(Follow $follow, ResumeShow $resumeShow): JsonResponse
     {
         return response()->json(['follow' => new FollowResource($resumeShow->handle($follow))]);
+    }
+
+    public function abandon(Follow $follow, AbandonShow $abandonShow): JsonResponse
+    {
+        return response()->json(['follow' => new FollowResource($abandonShow->handle($follow))]);
     }
 
     public function restart(Title $title, RestartShow $restartShow): JsonResponse

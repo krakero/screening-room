@@ -112,6 +112,7 @@ test('the overflow menu\'s follow row is contextual: Pause when watching, Resume
     $response = $this->get(route('titles.show', $title));
     $response->assertOk();
     $response->assertSee('wire:click="pause"', false);
+    $response->assertSee('wire:click="abandon"', false);
     $response->assertDontSee('wire:click="follow"', false);
     $response->assertDontSee('wire:click="resume"', false);
 
@@ -120,6 +121,16 @@ test('the overflow menu\'s follow row is contextual: Pause when watching, Resume
     $response = $this->get(route('titles.show', $title));
     $response->assertOk();
     $response->assertSee('wire:click="resume"', false);
+    $response->assertSee('wire:click="abandon"', false);
+    $response->assertDontSee('wire:click="follow"', false);
+    $response->assertDontSee('wire:click="pause"', false);
+
+    $title->follow->update(['state' => FollowState::Abandoned]);
+
+    $response = $this->get(route('titles.show', $title));
+    $response->assertOk();
+    $response->assertSee('wire:click="resume"', false);
+    $response->assertDontSee('wire:click="abandon"', false);
     $response->assertDontSee('wire:click="follow"', false);
     $response->assertDontSee('wire:click="pause"', false);
 });
@@ -143,6 +154,18 @@ test('the follow row pauses, resumes and follows a show from the overflow menu',
         ->call('resume');
 
     expect($title->follow()->first()->state)->toBe(FollowState::Watching);
+});
+
+test('the follow row abandons a show from the overflow menu', function () {
+    $this->actingAs(User::factory()->create());
+
+    $title = Title::factory()->show()->create();
+    Follow::factory()->for($title)->create(['state' => FollowState::Watching]);
+
+    Livewire::test('pages::titles.show', ['title' => $title])
+        ->call('abandon');
+
+    expect($title->follow()->first()->state)->toBe(FollowState::Abandoned);
 });
 
 test('the overflow menu shows Edit review once a review exists', function () {
