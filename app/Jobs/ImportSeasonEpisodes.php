@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Actions\Follows\ReopenCompletedFollows;
 use App\Actions\Tmdb\Concerns\SyncsSeasonEpisodes;
 use App\Models\Season;
 use App\Models\Title;
@@ -49,7 +50,7 @@ class ImportSeasonEpisodes implements ShouldBeUnique, ShouldQueue
         return [new WithoutOverlapping((string) $this->uniqueId())];
     }
 
-    public function handle(TmdbClient $tmdb): void
+    public function handle(TmdbClient $tmdb, ReopenCompletedFollows $reopenCompleted): void
     {
         if ($this->batch()?->cancelled()) {
             return;
@@ -70,5 +71,8 @@ class ImportSeasonEpisodes implements ShouldBeUnique, ShouldQueue
         DB::transaction(function () use ($title, $season, $seasonData): void {
             $this->syncSeasonEpisodes($title, $season, $seasonData);
         }, 3);
+
+        // New episodes may push a completed follow back into Watching (Continue Watching).
+        $reopenCompleted->handle($title);
     }
 }

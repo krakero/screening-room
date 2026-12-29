@@ -50,6 +50,12 @@ Schedule::command('plex:refresh-availability')
     ->withoutOverlapping()
     ->when(fn (): bool => app(IntegrationSettings::class)->configured('plex.url', 'plex.token'));
 
+// Reopens completed follows whose show has aired new episodes since completion, so they
+// reappear in Continue Watching. Runs at 05:15 — before upnext:warm at 05:30.
+Schedule::command('follows:reopen-completed')
+    ->dailyAt('05:15')
+    ->withoutOverlapping();
+
 // 05:30 UTC: after both the 03:00/03:30 Plex jobs above and local midnight in the default
 // display timezone (America/New_York, UTC-4/-5), so the day's cache key has already rolled
 // over by the time this warms it.

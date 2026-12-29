@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Follows\PauseShow;
+use App\Actions\Follows\ReopenCompletedFollows;
 use App\Actions\Plays\LogPlay;
 use App\Enums\TitleType;
 use App\Jobs\ImportSeasonEpisodes;
@@ -227,7 +228,7 @@ test('importing a season\'s episodes invalidates the cache', function () {
 
     Http::fake(['*/tv/1396*' => Http::response(seasonOneFixtureForWatchCache())]);
 
-    (new ImportSeasonEpisodes($title->id, 1))->handle(app(TmdbClient::class));
+    (new ImportSeasonEpisodes($title->id, 1))->handle(app(TmdbClient::class), app(ReopenCompletedFollows::class));
 
     expect(app(UpNextCache::class)->continueWatching())->toHaveCount(1);
 });
